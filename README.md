@@ -4,6 +4,9 @@ Tworzy MP4 z nagrania i statycznej okładki. Złote słupki przesuwają się w l
 Środkowy słupek pokazuje bieżącą głośność, po lewej widać wcześniejsze fragmenty,
 a po prawej nadchodzące. Podczas ciszy słupki wygasają do kropek.
 
+Możesz dodać tytuł, numer odcinka i pasek postępu. Program automatycznie
+dopasuje tekst do kadru i zapisze osobną miniaturę JPG do publikacji na YouTube.
+
 ## Instalacja
 
 Potrzebujesz Pythona 3.9 lub nowszego i FFmpeg z programem ffprobe oraz
@@ -29,7 +32,11 @@ Na Windowsie w poniższych przykładach zamień `python3` na `py -3`.
 
 ## Pierwszy film
 
-W katalogu projektu uruchom najpierw podgląd, potem pełny eksport
+Po sklonowaniu repozytorium utwórz katalog `sample/` i umieść w nim jedno
+nagranie oraz jedną okładkę. Pliki przykładowe nie są częścią repozytorium.
+Możesz też wskazać pliki z dowolnego katalogu przez `--audio` i `--image`.
+
+Aby przygotować film bez napisów, uruchom najpierw podgląd, potem pełny eksport
 
 ```bash
 python3 main.py --preview 15
@@ -58,18 +65,40 @@ miejsce wypełnia kolor tła. Renderowanie używa CPU i działa lokalnie.
 
 Jeśli używasz środowiska wirtualnego, zainstaluj Pillow przez
 `python3 -m pip install -r requirements.txt`. Bez napisów Pillow jest opcjonalny.
-Umieść jedną parę plików w lokalnym katalogu `sample/` albo podaj
-`--audio` i `--image`. Pliki przykładowe nie są częścią repozytorium.
+
+### Podgląd z tytułem
+
+Poniższe polecenie tworzy 15-sekundowy podgląd. Opcja `--overwrite` zastępuje
+poprzedni podgląd i jego miniaturę, więc możesz szybko sprawdzać zmiany wyglądu.
 
 ```bash
-python3 main.py --episode 1 --title "Jak przejąć kontrolę nad życiowym autopilotem?" --preview 15 -o output/odcinek_01_preview.mp4
-python3 main.py --episode 1 --title-from-filename -o output/odcinek_01.mp4
+python3 main.py --preview 15 --episode 1 --title "Jak przejąć kontrolę nad życiowym autopilotem?" --overwrite
 ```
 
-Drugie polecenie bierze nazwę nagrania bez rozszerzenia i zamienia podkreślenia
-na spacje. Powstaną film `odcinek_01.mp4` i miniatura `odcinek_01_thumbnail.jpg`
-w rozdzielczości 1920 × 1080 z większym, pogrubionym tekstem.
+Dla nagrania `podcast.m4a` wyniki znajdziesz w `output/podcast_preview.mp4`
+i `output/podcast_preview_thumbnail.jpg`. Napisy pojawiają się płynnie przez
+pierwsze dwie sekundy, a potem pozostają widoczne do końca filmu.
+
+### Pełny odcinek
+
+Aby zachować tytuł z podglądu, użyj tego samego tekstu przy pełnym eksporcie.
+
+```bash
+python3 main.py --episode 1 --title "Jak przejąć kontrolę nad życiowym autopilotem?" -o output/odcinek_01.mp4
+```
+
+Jeśli nazwa nagrania jest już tytułem, możesz użyć `--title-from-filename`.
+Program pominie rozszerzenie i zamieni podkreślenia na spacje.
+
+```bash
+python3 main.py --episode 2 --title-from-filename -o output/odcinek_02.mp4
+```
+
+Dla pierwszego odcinka powstaną film `odcinek_01.mp4` i miniatura
+`odcinek_01_thumbnail.jpg` w rozdzielczości 1920 × 1080 z większym, pogrubionym tekstem.
 Na YouTube osobno ustaw tytuł publikacji i wybierz wygenerowany JPG.
+
+### Opcje napisów i miniatury
 
 Tytułu i numeru można używać niezależnie. Bez obu tych danych film zachowuje
 poprzedni wygląd i program pomija miniaturę. Opcja `--overwrite` obejmuje oba pliki.
