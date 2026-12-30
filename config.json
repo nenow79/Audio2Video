@@ -1,0 +1,12 @@
+{
+  "resolution": "1920x1080",
+  "fps": 30,
+  "style": "bars",
+  "color": "#FFDB9E",
+  "bars": 79,
+  "width": 0.60,
+  "height": 0.14,
+  "position": 0.865,
+  "gain_db": 0,
+  "background": "#122332"
+}
