@@ -7,13 +7,13 @@ a po prawej nadchodzące. Podczas ciszy słupki wygasają do kropek.
 ## Instalacja
 
 Potrzebujesz Pythona 3.9 lub nowszego i FFmpeg z programem ffprobe oraz
-enkoderami libx264 i AAC. Skrypt nie wymaga pakietów z pip.
+enkoderami libx264 i AAC. Do napisów i miniatur potrzebny jest również Pillow.
 
 Na Ubuntu lub Debianie wykonaj w terminalu
 
 ```bash
 sudo apt update
-sudo apt install python3 ffmpeg
+sudo apt install python3 python3-pil ffmpeg
 ```
 
 Na Windowsie zainstaluj Python 3 i FFmpeg, np. w PowerShellu przez WinGet
@@ -21,6 +21,7 @@ Na Windowsie zainstaluj Python 3 i FFmpeg, np. w PowerShellu przez WinGet
 ```powershell
 winget install --id Python.Python.3.12 -e
 winget install --id Gyan.FFmpeg -e
+py -3 -m pip install -r requirements.txt
 ```
 
 Otwórz nowy terminal i sprawdź polecenia `ffmpeg -version` i `ffprobe -version`.
@@ -52,6 +53,53 @@ Inne formaty obsługiwane przez lokalny FFmpeg podaj jawnie. Pierwsza ścieżka
 audio trafia do filmu jako AAC 192 kb/s (docelowo), 48 kHz. Wideo korzysta
 z H.264 i formatu pikseli yuv420p. Okładka zachowuje proporcje, a wolne
 miejsce wypełnia kolor tła. Renderowanie używa CPU i działa lokalnie.
+
+## Tytuł odcinka i miniatura
+
+Jeśli używasz środowiska wirtualnego, zainstaluj Pillow przez
+`python3 -m pip install -r requirements.txt`. Bez napisów Pillow jest opcjonalny.
+Umieść jedną parę plików w lokalnym katalogu `sample/` albo podaj
+`--audio` i `--image`. Pliki przykładowe nie są częścią repozytorium.
+
+```bash
+python3 main.py --episode 1 --title "Jak przejąć kontrolę nad życiowym autopilotem?" --preview 15 -o output/odcinek_01_preview.mp4
+python3 main.py --episode 1 --title-from-filename -o output/odcinek_01.mp4
+```
+
+Drugie polecenie bierze nazwę nagrania bez rozszerzenia i zamienia podkreślenia
+na spacje. Powstaną film `odcinek_01.mp4` i miniatura `odcinek_01_thumbnail.jpg`
+w rozdzielczości 1920 × 1080 z większym, pogrubionym tekstem.
+Na YouTube osobno ustaw tytuł publikacji i wybierz wygenerowany JPG.
+
+Tytułu i numeru można używać niezależnie. Bez obu tych danych film zachowuje
+poprzedni wygląd i program pomija miniaturę. Opcja `--overwrite` obejmuje oba pliki.
+
+- `--title-duration 15` wygasza napisy przed końcem 15. sekundy. Domyślne 0 pozostawia je do końca filmu.
+- `--no-thumbnail` wyłącza zapis JPG.
+- `--no-progress` ukrywa złoty pasek u dołu filmu. Pasek mierzy czas podglądu lub pełnego odcinka i wymaga znanej długości nagrania.
+
+Możesz zapisać ustawienia jednego odcinka w osobnym pliku JSON i wskazać go
+przez `--config odcinek.json`. Wystarczy podać zmieniane pola.
+
+```json
+{
+  "title": {
+    "text": "Jak przejąć kontrolę nad życiowym autopilotem?",
+    "episode": 1,
+    "fade": 2,
+    "display_duration": 0
+  }
+}
+```
+
+W sekcji `title` pola `position_x` i `position_y` oznaczają lewy górny róg,
+a `max_width` i `max_height` wymiary pola napisów w ułamkach kadru.
+Tekst zawija się i zmniejsza automatycznie. `font_size` to rozmiar wyjściowy
+w pikselach przy Full HD. `font` przyjmuje nazwę dołączonej czcionki
+[Lora](fonts/OFL.txt) lub ścieżkę do własnego pliku TTF.
+`color` zmienia kolor tytułu, `shadow` steruje cieniem, a `fade` określa czas
+przejścia w sekundach. Ustaw `thumbnail` lub `progress` na `false`, aby
+wyłączyć odpowiedni dodatek. `enabled: false` wyłącza całą sekcję.
 
 ## Wygląd
 

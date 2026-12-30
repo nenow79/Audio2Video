@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from src.renderer import render
+from src.titles import validate
 
 ROOT = Path(__file__).resolve().parent
 
@@ -25,6 +26,10 @@ def settings(args):
         custom = json.loads(args.config.read_text(encoding="utf-8"))
         if not isinstance(custom, dict) or custom.keys() - config.keys():
             raise ValueError("Niepoprawna konfiguracja lub nieznane klucze.")
+        title = custom.pop("title", {})
+        if not isinstance(title, dict) or title.keys() - config["title"].keys():
+            raise ValueError("Niepoprawna konfiguracja title.")
+        config["title"].update(title)
         config.update(custom)
     for key in ("resolution", "fps", "style", "color", "bars", "gain_db"):
         if getattr(args, key) is not None:
@@ -65,18 +70,44 @@ def main():
     parser.add_argument("--bars", type=int)
     parser.add_argument("--gain-db", type=float, help="Czułość animacji w dB")
     parser.add_argument("--overwrite", action="store_true", help="Zastąp istniejący film")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--title", help="Tytuł odcinka")
+    group.add_argument("--title-from-filename", action="store_true", help="Użyj nazwy nagrania")
+    parser.add_argument("--episode", type=int, help="Numer odcinka")
+    parser.add_argument("--title-duration", type=float, help="Czas napisów w sekundach, 0 = cały film")
+    parser.add_argument("--no-thumbnail", action="store_true", help="Pomiń miniaturę JPG")
+    parser.add_argument("--no-progress", action="store_true", help="Pomiń pasek postępu")
     args = parser.parse_args()
     if args.preview is not None and not (math.isfinite(args.preview) and args.preview > 0):
         parser.error("Długość podglądu musi być dodatnia.")
     config = settings(args)
     audio = (args.audio or sample({".mp3", ".m4a", ".aac", ".ogg", ".wav", ".flac", ".opus"})).resolve()
     image = (args.image or sample({".png", ".jpg", ".jpeg", ".webp", ".bmp"})).resolve()
+    title = config["title"]
+    if args.title_from_filename:
+        title["text"] = audio.stem.replace("_", " ")
+    elif args.title is not None:
+        title["text"] = args.title
+    if args.episode is not None:
+        title["episode"] = args.episode
+    if args.title_duration is not None:
+        title["display_duration"] = args.title_duration
+    validate(title)
+    title["enabled"] = title["enabled"] and bool(title["text"] or title["episode"])
+    title["progress"] = title["progress"] and not args.no_progress
     suffix = "_preview.mp4" if args.preview else ".mp4"
     output = (args.output or ROOT / "output" / (audio.stem + suffix)).absolute()
     if output.suffix.lower() != ".mp4" or output.resolve() in (audio, image):
         parser.error("Wybierz osobny plik wynikowy .mp4.")
     if output.exists() and not args.overwrite:
         parser.error(f"Plik już istnieje. Użyj --overwrite lub zmień --output. {output}")
+    thumbnail = None
+    if title["enabled"] and title["thumbnail"] and not args.no_thumbnail:
+        thumbnail = output.with_name(output.stem + "_thumbnail.jpg")
+        if thumbnail.resolve() in (audio, image):
+            parser.error("Miniatura nadpisałaby plik źródłowy. Zmień --output.")
+        if thumbnail.exists() and not args.overwrite:
+            parser.error(f"Miniatura już istnieje. Użyj --overwrite lub zmień --output. {thumbnail}")
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
             raise RuntimeError(f"Brak {tool} w PATH. Zainstaluj FFmpeg.")
@@ -88,7 +119,9 @@ def main():
                                stdout=subprocess.PIPE)
         if probe.returncode or not probe.stdout.strip():
             raise ValueError(f"Brak wymaganej ścieżki {stream} w {path}")
-    render(audio, image, output, config, args.preview, args.overwrite)
+    render(audio, image, output, config, args.preview, args.overwrite, thumbnail)
+    if thumbnail:
+        print(f"Zapisano {thumbnail}")
     print(f"Zapisano {output}")
 
 
